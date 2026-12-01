@@ -8,3 +8,6 @@ data/
 *.wav
 *.mp3
 *.flac
+jobs/
+checkpoints/
+*.pt

@@ -64,3 +64,37 @@ absolute amplitude, and precise coefficients, and includes axes and a colorbar.
 Regenerate the `.npz` from the original WAV for accurate inversion. Even a clean
 numerical magnitude-only spectrogram requires phase estimation (for example,
 Griffin-Lim), which gives an approximate result rather than the original audio.
+
+## Separate a song into stems
+
+Upload-app (easiest): 
+
+```bash
+uvicorn app:app --port 8000
+```
+
+Open http://localhost:8000, upload a song, and you get back separate
+tracks for **vocals, drums, bass, and other**, each with a player and a
+download link. Separation runs as a background job (a song takes minutes
+on CPU).
+
+Command line:
+
+```bash
+python separate.py "/path/to/song.wav" --output-dir outputs/song
+```
+
+The default backend is the pretrained Demucs `htdemucs` model, which
+needs no training. The project also includes our own model:
+
+- `model.py` — U-Net that predicts one sigmoid mask per stem from the
+  mixture magnitude spectrogram (completed from `pytorch.py`)
+- `dataset.py` / `train.py` — train it on MUSDB18-HQ:
+
+```bash
+python train.py --data /path/to/musdb18hq --epochs 30
+python separate.py song.wav --backend custom --checkpoint checkpoints/best.pt
+```
+
+- `evaluate.py` — per-stem SDR against ground-truth stems
+- `PLAN.md` — the full project plan, strategy, and limitations

@@ -2,3 +2,12 @@ librosa==0.11.0
 matplotlib==3.9.4
 numpy==2.0.2
 soundfile==0.13.1
+# Our model / training / pretrained separation engine.
+# On a machine with no GPU, install CPU torch first:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.2
+demucs>=4.0
+# Upload web app
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
