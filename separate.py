@@ -20,6 +20,17 @@ import numpy as np
 STEMS = ("vocals", "drums", "bass", "other")
 
 
+def patch_starts(frames, patch=256, hop=128):
+    """Cover all frames, adding a final end-aligned patch when necessary."""
+    if frames < 1 or patch < 1 or not 1 <= hop <= patch:
+        raise ValueError("Require positive frames/patch and 1 <= hop <= patch")
+    last = max(frames - patch, 0)
+    starts = list(range(0, last + 1, hop))
+    if starts[-1] != last:
+        starts.append(last)
+    return starts
+
+
 def separate_demucs(song: Path, output_dir: Path) -> dict:
     output_dir.mkdir(parents=True, exist_ok=True)
     tmp = output_dir / "_demucs"
@@ -59,7 +70,7 @@ def separate_custom(song: Path, output_dir: Path, checkpoint: Path) -> dict:
     masks = np.zeros((len(STEMS),) + mag.shape, dtype=np.float32)
     weight = np.zeros(mag.shape, dtype=np.float32)
     with torch.no_grad():
-        for start in range(0, max(mag.shape[1] - patch + 1, 1), hop_patch):
+        for start in patch_starts(mag.shape[1], patch, hop_patch):
             chunk = mag[:, start:start + patch]
             if chunk.shape[1] < patch:
                 chunk = np.pad(chunk, ((0, 0), (0, patch - chunk.shape[1])))

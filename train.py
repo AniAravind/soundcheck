@@ -8,29 +8,50 @@ Loss: L1 between masked mixture magnitude and true stem magnitudes.
 Checkpoints go to checkpoints/best.pt (lowest val loss) and last.pt.
 """
 import argparse
+import json
+import random
+import time
+import numpy as np
 from pathlib import Path
 
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader
 
 from dataset import MUSDBDataset
 from model import StemSeparatorUNet
 
 
-def run_epoch(model, loader, device, opt=None):
+def split_training_tracks(root, val_fraction=0.2, seed=42):
+    """Hold out whole songs from train; never inspect the official test set."""
+    if not 0 < val_fraction < 1:
+        raise ValueError("val-fraction must be between 0 and 1")
+    tracks = sorted(p for p in (Path(root) / "train").glob("*")
+                    if (p / "mixture.wav").is_file())
+    if len(tracks) < 2:
+        raise ValueError("At least two training songs are required for disjoint validation")
+    random.Random(seed).shuffle(tracks)
+    count = min(len(tracks) - 1, max(1, round(len(tracks) * val_fraction)))
+    return sorted(tracks[count:]), sorted(tracks[:count])
+
+
+def run_epoch(model, loader, device, opt=None, deadline=float("inf")):
     train = opt is not None
     model.train(train)
     total, n = 0.0, 0
     loss_fn = nn.L1Loss()
     for mix, tgt in loader:
+        if time.monotonic() >= deadline:
+            break
         mix, tgt = mix.to(device), tgt.to(device)
         with torch.set_grad_enabled(train):
             loss = loss_fn(model.separate_magnitudes(mix), tgt)
             if train:
                 opt.zero_grad(); loss.backward(); opt.step()
-        total += float(loss) * mix.size(0); n += mix.size(0)
-    return total / max(n, 1)
+        total += float(loss.detach()) * mix.size(0); n += mix.size(0)
+    if n == 0 or (not train and n < len(loader.dataset)):
+        return None
+    return total / n
 
 
 def main():
@@ -43,32 +64,57 @@ def main():
     p.add_argument("--limit", type=int, help="Use only N tracks (smoke runs)")
     p.add_argument("--overfit-one", action="store_true")
     p.add_argument("--out", type=Path, default=Path("checkpoints"))
+    p.add_argument("--val-fraction", type=float, default=0.2)
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--max-seconds", type=float, default=0, help="Training wall-time budget; 0 is unlimited")
     args = p.parse_args()
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    device = ("cuda" if torch.cuda.is_available() else
+              "mps" if torch.backends.mps.is_available() else "cpu")
     print(f"Device: {device}")
-    train_ds = MUSDBDataset(args.data, "train", args.patch_frames)
-    val_ds = MUSDBDataset(args.data, "test", args.patch_frames, patches_per_track=2)
+    try:
+        train_tracks, val_tracks = split_training_tracks(args.data, args.val_fraction, args.seed)
+    except ValueError as exc:
+        p.error(str(exc))
+    if args.limit is not None and args.limit < 1:
+        p.error("limit must be positive")
     if args.overfit_one:
-        train_ds = Subset(train_ds, range(len(train_ds.tracks[0:1]) * train_ds.per_track))
+        train_tracks = train_tracks[:1]
     elif args.limit:
-        train_ds = Subset(train_ds, range(args.limit * 8))
+        train_tracks = train_tracks[:args.limit]
+    train_ds = MUSDBDataset(args.data, patch_frames=args.patch_frames, tracks=train_tracks)
+    val_ds = MUSDBDataset(args.data, patch_frames=args.patch_frames, patches_per_track=2,
+                         tracks=val_tracks, training=False)
     train_dl = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True)
     val_dl = DataLoader(val_ds, batch_size=args.batch_size)
 
     model = StemSeparatorUNet().to(device)
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
     args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "split.json").write_text(json.dumps({
+        "seed": args.seed, "val_fraction": args.val_fraction,
+        "train": [p.name for p in train_tracks],
+        "validation": [p.name for p in val_tracks],
+    }, indent=2) + "\n")
+    print(f"Songs: {len(train_tracks)} training, {len(val_tracks)} validation (test untouched)")
+    deadline = time.monotonic() + args.max_seconds if args.max_seconds > 0 else float("inf")
     best = float("inf")
     for epoch in range(1, args.epochs + 1):
-        tr = run_epoch(model, train_dl, device, opt)
-        va = run_epoch(model, val_dl, device)
-        print(f"epoch {epoch:3d}  train L1 {tr:.4f}  val L1 {va:.4f}", flush=True)
-        torch.save({"model": model.state_dict(), "epoch": epoch, "val": va},
+        if time.monotonic() >= deadline:
+            break
+        tr = run_epoch(model, train_dl, device, opt, deadline=deadline - 10)
+        va = run_epoch(model, val_dl, device, deadline=deadline)
+        print(f"epoch {epoch:3d}  train L1 {tr}  val L1 {va}", flush=True)
+        torch.save({"model": model.state_dict(), "optimizer": opt.state_dict(), "epoch": epoch, "val": va,
+                    "config": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}},
                    args.out / "last.pt")
-        if va < best:
+        if va is not None and va < best:
             best = va
-            torch.save({"model": model.state_dict(), "epoch": epoch, "val": va},
+            torch.save({"model": model.state_dict(), "optimizer": opt.state_dict(), "epoch": epoch, "val": va,
+                    "config": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}},
                        args.out / "best.pt")
     print(f"Done. Best val L1 {best:.4f} -> {args.out / 'best.pt'}")
 

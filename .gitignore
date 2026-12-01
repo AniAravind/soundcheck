@@ -11,3 +11,6 @@ data/
 jobs/
 checkpoints/
 *.pt
+
+# Local training/download runners, logs, and verification artifacts.
+work/

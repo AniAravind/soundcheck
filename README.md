@@ -96,5 +96,41 @@ python train.py --data /path/to/musdb18hq --epochs 30
 python separate.py song.wav --backend custom --checkpoint checkpoints/best.pt
 ```
 
+Training holds out 20% of the songs from `train/` for validation (seed 42).
+The official `test/` set is reserved for final evaluation and is never used
+to select checkpoints. Change the split with `--val-fraction` and `--seed`;
+the exact song lists are saved to `checkpoints/split.json`. `--limit` and
+`--overfit-one` restrict actual training songs while preserving that holdout.
+Custom inference includes an end-aligned final patch so trailing audio frames
+are processed even when the song length is not a multiple of the patch hop.
+
 - `evaluate.py` — per-stem SDR against ground-truth stems
 - `PLAN.md` — the full project plan, strategy, and limitations
+
+
+### Short local training runs
+
+The loader reads aligned WAV excerpts on demand instead of caching full-song
+spectrograms in RAM. Training selects CUDA, Apple MPS, or CPU automatically.
+Use `--max-seconds 1800` to cap training time; `best.pt` is selected only after
+complete validation, and `last.pt` is also saved. Checkpoints include optimizer
+state and run settings. Training from short excerpts is a prototype experiment,
+not an evaluation on the full MUSDB18 benchmark.
+
+
+## Soundcheck: mix songs with four sliders each
+
+Run `uvicorn app:app --port 8000` with the default pretrained Demucs backend.
+In Separator, select or drop up to eight songs (50 MB per file). Open `/dj` to
+mix the ready songs. Each song has its own card with four sliders: vocals,
+drums, bass, and other. Use Add song to bring another separated song into the
+mix, or Remove to take a song out. The first song starts at 100%; additional
+songs start at zero so they do not suddenly overlap at full volume.
+
+For bass from song A with vocals from song B, turn all other sliders down to
+zero. All songs share one play/pause, stop, and seek position and start from
+the beginning together. Export WAV saves the mix at the current levels (up to
+ten minutes), normalizing peaks above full scale to avoid clipping. There are
+no clip, offset, mute, or solo controls. There is no automatic tempo or key
+matching. Previously separated stems stay as they were; upload a song again
+to separate it with Demucs instead of the experimental custom checkpoint.
