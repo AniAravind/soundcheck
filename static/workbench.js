@@ -370,7 +370,7 @@ async function initMixer() {
     const job = library.find(j => j.job_id === jobId); if (!job || songs.size >= 8) return;
     const id = `${jobId}#${++nextKey}`;
     const copy = 1 + [...songs.values()].filter(s => s.jobId === jobId).reduce((n, s) => Math.max(n, s.copy), 0);
-    reset(); const initial = songs.size === 0 ? 100 : 0;
+    reset(); const initial = 100;  // every song starts with all four stems at full volume
     const used = new Set([...songs.values()].map(s => s.color));
     const color = songColors.find(c => !used.has(c)) || songColors[songs.size % songColors.length];
     const name = (job.filename || jobId) + (copy > 1 ? ` (${copy})` : '');
