@@ -1,19 +1,47 @@
 """Regression checks: song-level holdout and complete inference coverage."""
 import tempfile
 import unittest
+import shutil
 from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import soundfile as sf
+import stempeg
 import torch
 
 from dataset import MUSDBDataset
+from prepare_musdb import prepare_musdb
 from separate import patch_starts, separate_custom
 from train import split_training_tracks
 
 
 class RegressionTests(unittest.TestCase):
+    def test_regular_musdb_reports_missing_split_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "train").mkdir()
+            with self.assertRaisesRegex(FileNotFoundError, r"No \.stem\.mp4 files"):
+                prepare_musdb(root, root / "wav", "train")
+
+    def test_regular_musdb_sample_is_decoded_to_training_layout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            train = root / "source" / "train"
+            train.mkdir(parents=True)
+            stem = train / "Sample.stem.mp4"
+            shutil.copyfile(stempeg.example_stem_path(), stem)
+
+            output = root / "wav"
+            self.assertEqual(prepare_musdb(root / "source", output, "train"), 1)
+            track = output / "train" / "Sample"
+            for name in ("mixture", "vocals", "drums", "bass", "other"):
+                path = track / f"{name}.wav"
+                self.assertTrue(path.is_file(), path)
+                audio, sr = sf.read(path, always_2d=True)
+                self.assertEqual(sr, 44100)
+                self.assertGreater(len(audio), 0)
+
     def test_holdout_is_disjoint_reproducible_and_train_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

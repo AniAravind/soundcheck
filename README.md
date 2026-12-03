@@ -104,6 +104,27 @@ the exact song lists are saved to `checkpoints/split.json`. `--limit` and
 Custom inference includes an end-aligned final patch so trailing audio frames
 are processed even when the song length is not a multiple of the patch hop.
 
+### Use regular MUSDB18
+
+The regular MUSDB18 download contains multistream `.stem.mp4` files instead
+of individual WAV stems. Decode it to the layout used by the dataset loader:
+
+```bash
+python prepare_musdb.py "/path/to/extracted/MUSDB18"
+python train.py --data musdb18-wav --epochs 30
+```
+
+The converter writes:
+
+```text
+musdb18-wav/
+  train/<track>/{mixture,vocals,drums,bass,other}.wav
+  test/<track>/{mixture,vocals,drums,bass,other}.wav
+```
+
+Use `--output /other/path` to choose another destination. Decoding the test
+set is optional for training, but it is required for later SDR evaluation.
+
 - `evaluate.py` — per-stem SDR against ground-truth stems
 - `PLAN.md` — the full project plan, strategy, and limitations
 
