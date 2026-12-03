@@ -104,6 +104,25 @@ the exact song lists are saved to `checkpoints/split.json`. `--limit` and
 Custom inference includes an end-aligned final patch so trailing audio frames
 are processed even when the song length is not a multiple of the patch hop.
 
+### Experimental MUSDB18-HQ checkpoint
+
+The repository includes an inference-only U-Net checkpoint at
+`models/musdb18hq-epoch7.pt`. It was trained for a 30-minute CPU run on 80
+MUSDB18-HQ training songs, with 20 songs held out for validation; the official
+test set was not used. Its best validation L1 was 0.1529. This is an
+experimental result, not a separation-quality benchmark.
+
+Use it with:
+
+```bash
+python separate.py song.wav --backend custom --checkpoint models/musdb18hq-epoch7.pt
+```
+
+The checkpoint contains model weights and basic training metadata only; it
+does not include optimizer state or audio. MUSDB18 tracks have individual
+license terms and are available for academic use; see the
+[official dataset information](https://sigsep.github.io/datasets/musdb.html).
+
 ### Use regular MUSDB18
 
 The regular MUSDB18 download contains multistream `.stem.mp4` files instead
