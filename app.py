@@ -125,6 +125,37 @@ PAGE = """<!doctype html>
     @media(max-width:460px){.page{padding:0 16px}.brand-sub{display:none}.top-meta{font-size:9px}.upload-panel,.output-panel{padding:22px 18px}.dropzone{min-height:208px;padding:18px}.upload-footer{align-items:flex-start;flex-direction:column}.primary{width:100%}.footer{flex-direction:column;gap:8px}h1{font-size:50px}.dj-console{padding:17px 12px}.dj-console-head{align-items:flex-start;flex-direction:column}.dj-select{max-width:none;width:100%}.channel{padding:14px 9px}.channel-controls{gap:11px}.dj-transport{gap:8px}.dj-play{min-width:96px;padding:11px 10px}.dj-time{font-size:10px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
     .song-library{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px;font:11px var(--mono);color:#b4b8ae}.song-library select{flex:1;max-width:420px}.song-list{display:grid;gap:18px}.song-card{border:1px solid #42483f;background:#2b3029;padding:22px}.song-heading{display:flex;justify-content:space-between;align-items:center;gap:20px}.song-heading h2{margin:0;font-size:18px;letter-spacing:-.02em;overflow-wrap:anywhere}.song-status{margin:8px 0 22px;color:#9fa597;font:10px var(--mono)}.song-sliders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}.song-control{--stem:#d16a4e;display:grid;grid-template-columns:1fr auto;gap:12px}.song-control[data-stem="drums"]{--stem:#e2b15e}.song-control[data-stem="bass"]{--stem:#86b99a}.song-control[data-stem="other"]{--stem:#83a6c7}.song-stem{font-size:12px;text-transform:capitalize;color:var(--stem);font-weight:650}.song-control output{font:10px var(--mono);color:#bbc0b3}.song-control input{grid-column:1/-1;width:100%;margin:0;accent-color:var(--stem);cursor:pointer}.song-control input:focus-visible{outline:2px solid var(--stem);outline-offset:6px}.dj-transport{flex-wrap:wrap}@media(max-width:760px){.song-sliders{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.song-card{padding:18px}.song-library label{width:100%}.song-heading h2{font-size:15px}.song-library select{max-width:100%;min-width:0}.brand-name{font-size:12px;letter-spacing:.06em}}
+    .tl{display:grid;grid-template-columns:172px minmax(0,1fr);margin:20px 0 8px;border:1px solid #3b403a;background:#1f231e;user-select:none;-webkit-user-select:none}
+    .tl-labels{min-width:0;border-right:1px solid #3b403a}
+    .tl-corner{height:28px;display:flex;align-items:center;padding:0 12px;border-bottom:1px solid #3b403a;color:#878c82;font:9px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+    .tl-label,.tl-label-empty{height:58px;border-bottom:1px solid #31362f}
+    .tl-label{--song:#888;display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;padding:0 12px 0 11px;border-left:4px solid var(--song)}
+    .tl-label strong{overflow:hidden;color:#f0eee7;font-size:12px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+    .tl-label span{color:#9fa597;font:9px var(--mono);font-variant-numeric:tabular-nums}
+    .tl-tracks{position:relative;min-width:0;overflow:hidden;cursor:crosshair}
+    .tl-ruler{position:relative;height:28px;border-bottom:1px solid #3b403a}
+    .tl-tick{position:absolute;top:0;bottom:0;padding:9px 0 0 5px;border-left:1px solid #3b403a;color:#878c82;font:9px var(--mono);white-space:nowrap;pointer-events:none}
+    .tl-lane{position:relative;height:58px;border-bottom:1px solid #31362f}
+    .tl-empty{height:58px;display:flex;align-items:center;padding:0 14px;color:#878c82;font-size:12px;border-bottom:1px solid #31362f}
+    .tl-clip{--song:#888;position:absolute;top:7px;bottom:7px;min-width:8px;border-radius:3px;background:var(--song);box-shadow:inset 0 0 0 1px #0004;cursor:grab;overflow:hidden;touch-action:none}
+    .tl-clip.dragging{cursor:grabbing;box-shadow:inset 0 0 0 1px #0004,0 4px 14px #0009}
+    .tl-clip.muted{opacity:.35}
+    .tl-clip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+    .tl-clip canvas{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(100% - 15px);pointer-events:none}
+    .tl-name{position:absolute;top:2px;left:10px;right:10px;overflow:hidden;color:#141613;font-size:10px;font-weight:750;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+    .tl-handle{position:absolute;top:0;bottom:0;z-index:1;width:9px;cursor:ew-resize;touch-action:none}
+    .tl-handle.in{left:0;border-left:3px solid #0004}.tl-handle.out{right:0;border-right:3px solid #0004}
+    .tl-handle:hover,.tl-handle.active{background:#fff6}
+    .tl-playhead{position:absolute;top:0;bottom:0;z-index:2;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 6px #000a;pointer-events:none}
+    .tl-help{display:flex;justify-content:space-between;gap:14px;margin-bottom:4px;color:#878c82;font:9px var(--mono);letter-spacing:.04em}
+    .song-card{--song:#888;border-left:4px solid var(--song)}
+    .song-swatch{display:inline-block;width:10px;height:10px;margin-right:10px;border-radius:2px;background:var(--song);vertical-align:1px}
+    .song-timing{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin:-6px 0 22px;padding-bottom:20px;border-bottom:1px solid #3b403a}
+    .song-timing label{display:grid;gap:6px;color:#9fa597;font:9px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+    .song-timing input{width:92px;border:1px solid #4a5048;border-radius:0;background:#232722;color:#f0eee7;padding:8px 9px;font:12px var(--mono)}
+    .song-timing input:focus{outline:none;border-color:var(--song)}
+    .song-timing input:disabled{opacity:.5}
+    @media(max-width:760px){.tl{grid-template-columns:104px minmax(0,1fr)}.tl-help{flex-direction:column;gap:4px}}
   </style>
 </head>
 <body>
@@ -170,10 +201,14 @@ PAGE = """<!doctype html>
       <div class="footnote" id="how-it-works"><span>01 — Upload your mix</span><span>02 — Separate the stems</span><span>03 — Preview and download</span></div>
       </div>
       <section class="screen" id="dj-screen" hidden>
-        <section class="dj-intro"><div><div class="eyebrow">Live stem control</div><h1>Ride the<br>levels<span>.</span></h1></div><p class="intro-copy">Four sliders for every song. Bring up the bass from one, add vocals from another, and find your mix.</p></section>
+        <section class="dj-intro"><div><div class="eyebrow">Live stem control</div><h1>Ride the<br>levels<span>.</span></h1></div><p class="intro-copy">Four sliders for every song. Place each song on the timeline, trim it, and layer songs or play them back to back.</p></section>
         <section class="dj-console" aria-label="DJ stem mixer">
           <div class="dj-console-head"><div class="dj-track-label"><span class="dj-track-light"></span><div><div class="dj-track-title" id="dj-track-title">Your songs. Your mix.</div><div class="dj-track-sub">Four sliders per song</div></div></div></div>
-          <div class="dj-wavebox"><canvas id="dj-waveform" aria-label="Mix timeline. Click to seek."></canvas><div class="dj-wave-labels"><span>Mix timeline</span><span>Click to seek</span></div></div>
+          <div class="tl" id="timeline" aria-label="Mix timeline">
+            <div class="tl-labels" id="tl-labels"><div class="tl-corner">Mix timeline</div><div class="tl-label-empty" id="tl-label-empty"></div></div>
+            <div class="tl-tracks" id="tl-tracks"><div class="tl-ruler" id="tl-ruler"></div><div class="tl-empty" id="tl-empty">Add a song below to place it on the timeline.</div><div class="tl-playhead" id="tl-playhead" hidden></div></div>
+          </div>
+          <div class="tl-help"><span>Drag a song to move it · drag its edges to trim it</span><span>Click empty space to move the playhead · arrow keys nudge a selected song</span></div>
           <div class="dj-transport"><button class="dj-play" id="dj-play" type="button" disabled>▶ &nbsp; Play mix</button><button class="dj-stop" id="dj-stop" type="button" disabled>Stop</button><button class="dj-stop" id="export-mix" disabled>Export WAV</button><div class="dj-time"><strong id="dj-current">00:00</strong> / <span id="dj-duration">00:00</span></div></div>
           <div class="song-library"><label for="add-song-select">Add a song</label><select id="add-song-select" class="dj-select"><option>Loading songs…</option></select><button class="dj-stop" id="add-song" type="button">Add song</button><span id="song-count">0 / 8 songs</span></div>
           <div id="songs" class="song-list"></div>
@@ -181,7 +216,7 @@ PAGE = """<!doctype html>
           <div class="dj-message" id="dj-message" role="status" aria-live="polite"></div>
           <div id="dj-audios" class="dj-audio"></div>
         </section>
-        <div class="footnote"><span>01 — Add your songs</span><span>02 — Balance four parts per song</span><span>03 — Hear the balance change live</span></div>
+        <div class="footnote"><span>01 — Add your songs</span><span>02 — Arrange and trim on the timeline</span><span>03 — Balance four parts per song</span></div>
       </section>
     </main>
     <footer class="footer"><span>Soundcheck</span><span>Made for listening closer</span></footer>
