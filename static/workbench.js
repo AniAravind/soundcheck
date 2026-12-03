@@ -36,7 +36,7 @@ for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
 $('start').onclick = async () => {
   if (!files.length || uploading) return;
   uploading = true;
-  $('start').disabled = $('choose').disabled = true;
+  $('start').disabled = $('choose').disabled = $('backend').disabled = true;
   $('empty-state').style.display = 'none';
   $('status-wrap').classList.add('visible');
   $('progress').style.display = 'block';
@@ -47,6 +47,7 @@ $('start').onclick = async () => {
   try {
     const form = new FormData();
     files.forEach(file => form.append('files', file));
+    form.append('backend', $('backend').value);
     const batch = await json(await fetch('/api/separate-batch', {method: 'POST', body: form}));
     const rows = batch.jobs.map(job => {
       const row = document.createElement('article'); row.className = 'stem';
@@ -58,7 +59,9 @@ $('start').onclick = async () => {
     while (rows.some(row => !row.finished)) {
       for (const row of rows.filter(row => !row.finished)) {
         const job = await json(await fetch('/api/jobs/' + row.job_id));
-        row.state.textContent = job.status === 'queued' ? 'Queued' : job.status === 'working' ? 'Separating…' : job.status === 'error' ? 'Error: ' + job.error : 'Ready';
+        const backend = job.backend === 'demucs' ? 'Demucs' : 'Custom U-Net';
+        const state = job.status === 'queued' ? 'Queued' : job.status === 'working' ? 'Separating…' : job.status === 'error' ? 'Error: ' + job.error : 'Ready';
+        row.state.textContent = `${state} · ${backend}`;
         if (job.status === 'done' || job.status === 'error') {
           row.finished = true;
           if (job.status === 'done') {
@@ -79,7 +82,7 @@ $('start').onclick = async () => {
   } catch (error) {
     $('status-title').textContent = 'Upload stopped'; $('status-detail').textContent = error.message;
   } finally {
-    uploading = false; $('progress').style.display = 'none'; $('choose').disabled = false;
+    uploading = false; $('progress').style.display = 'none'; $('choose').disabled = false; $('backend').disabled = false;
     selectFiles(files);
     $('status-wrap').classList.add('visible');
   }

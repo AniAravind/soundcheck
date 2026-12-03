@@ -54,6 +54,21 @@ def run_epoch(model, loader, device, opt=None, deadline=float("inf")):
     return total / n
 
 
+def restore_training_state(model, optimizer, checkpoint_path, device):
+    checkpoint = torch.load(checkpoint_path, map_location=device)
+    if isinstance(checkpoint, dict) and "model" in checkpoint:
+        model.load_state_dict(checkpoint["model"])
+        if "optimizer" in checkpoint:
+            optimizer.load_state_dict(checkpoint["optimizer"])
+        start_epoch = int(checkpoint.get("epoch", 0)) + 1
+        val = checkpoint.get("val")
+    else:
+        model.load_state_dict(checkpoint)
+        start_epoch, val = 1, None
+    best = float(val) if val is not None else float("inf")
+    return start_epoch, best, checkpoint
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data", type=Path, required=True)
@@ -64,6 +79,7 @@ def main():
     p.add_argument("--limit", type=int, help="Use only N tracks (smoke runs)")
     p.add_argument("--overfit-one", action="store_true")
     p.add_argument("--out", type=Path, default=Path("checkpoints"))
+    p.add_argument("--resume", type=Path, help="Resume model and optimizer from a checkpoint")
     p.add_argument("--val-fraction", type=float, default=0.2)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--max-seconds", type=float, default=0, help="Training wall-time budget; 0 is unlimited")
@@ -102,7 +118,26 @@ def main():
     print(f"Songs: {len(train_tracks)} training, {len(val_tracks)} validation (test untouched)")
     deadline = time.monotonic() + args.max_seconds if args.max_seconds > 0 else float("inf")
     best = float("inf")
-    for epoch in range(1, args.epochs + 1):
+    start_epoch = 1
+    if args.resume:
+        start_epoch, best, resumed = restore_training_state(
+            model, opt, args.resume, device
+        )
+        previous_config = resumed.get("config", {}) if isinstance(resumed, dict) else {}
+        if previous_config:
+            previous_data = Path(previous_config["data"]).resolve()
+            if previous_data != args.data.resolve():
+                p.error("resume checkpoint was trained with a different dataset path")
+            if (previous_config.get("seed", args.seed) != args.seed or
+                    previous_config.get("val_fraction", args.val_fraction) != args.val_fraction):
+                p.error("resume checkpoint uses a different validation split")
+        print(f"Resuming at epoch {start_epoch}; previous best val L1 {best:.4f}")
+        torch.save({
+            "model": model.state_dict(), "optimizer": opt.state_dict(),
+            "epoch": start_epoch - 1, "val": best,
+            "config": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
+        }, args.out / "best.pt")
+    for epoch in range(start_epoch, args.epochs + 1):
         if time.monotonic() >= deadline:
             break
         tr = run_epoch(model, train_dl, device, opt, deadline=deadline - 10)

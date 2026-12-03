@@ -84,8 +84,11 @@ Command line:
 python separate.py "/path/to/song.wav" --output-dir outputs/song
 ```
 
-The default backend is the pretrained Demucs `htdemucs` model, which
-needs no training. The project also includes our own model:
+Choose the separation backend in the upload form. The default is the
+experimental custom U-Net checkpoint at `models/musdb18hq-epoch36.pt`; select
+Demucs to use the pretrained `htdemucs` model instead. Set `AIC_CHECKPOINT`
+to override the default custom checkpoint path. The project also includes
+training code for the custom model:
 
 - `model.py` — U-Net that predicts one sigmoid mask per stem from the
   mixture magnitude spectrogram (completed from `pytorch.py`)
@@ -107,15 +110,16 @@ are processed even when the song length is not a multiple of the patch hop.
 ### Experimental MUSDB18-HQ checkpoint
 
 The repository includes an inference-only U-Net checkpoint at
-`models/musdb18hq-epoch7.pt`. It was trained for a 30-minute CPU run on 80
-MUSDB18-HQ training songs, with 20 songs held out for validation; the official
-test set was not used. Its best validation L1 was 0.1529. This is an
-experimental result, not a separation-quality benchmark.
+`models/musdb18hq-epoch36.pt`. It was continued from the prior checkpoint for a
+7,200-second CPU run on 80 MUSDB18-HQ training songs, with 20 songs held out
+for validation; the official test set was not used. Its best validation L1 was
+0.1410 at epoch 36. This is an experimental result, not a separation-quality
+benchmark.
 
 Use it with:
 
 ```bash
-python separate.py song.wav --backend custom --checkpoint models/musdb18hq-epoch7.pt
+python separate.py song.wav --backend custom --checkpoint models/musdb18hq-epoch36.pt
 ```
 
 The checkpoint contains model weights and basic training metadata only; it
@@ -160,7 +164,8 @@ not an evaluation on the full MUSDB18 benchmark.
 
 ## Soundcheck: mix songs with four sliders each
 
-Run `uvicorn app:app --port 8000` with the default pretrained Demucs backend.
+Run `uvicorn app:app --port 8000`; the upload form defaults to the custom U-Net
+checkpoint, and you can switch to Demucs for each upload batch.
 In Separator, select or drop up to eight songs (50 MB per file). Open `/dj` to
 mix the ready songs. Each song has its own card with four sliders: vocals,
 drums, bass, and other. Use Add song to bring another separated song into the

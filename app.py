@@ -7,15 +7,16 @@ POST /api/separate (multipart file) -> {"job_id": ...}
 GET  /api/jobs/<id>                  -> {"status": "working|done|error", ...}
 GET  /api/jobs/<id>/<stem>.wav       -> the separated track
 Separation runs in a background thread so the request never blocks.
-Default backend is Demucs (pretrained); set AIC_BACKEND=custom and
-AIC_CHECKPOINT=checkpoints/best.pt to use our trained U-Net instead.
+Uploads default to the experimental custom U-Net checkpoint in models/.
+Choose Demucs in the upload form to use the pretrained backend instead.
 """
 import os
 import threading
 import uuid
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, HTMLResponse
 
@@ -24,6 +25,9 @@ from separate import STEMS, separate
 JOBS = Path("jobs"); JOBS.mkdir(exist_ok=True)
 MAX_BYTES = 50 * 1024 * 1024
 ALLOWED = {".wav", ".mp3", ".flac", ".ogg", ".m4a"}
+BACKENDS = {"custom", "demucs"}
+DEFAULT_BACKEND = "custom"
+DEFAULT_CHECKPOINT = Path(__file__).parent / "models" / "musdb18hq-epoch36.pt"
 jobs = {}
 separation_lock = threading.Lock()
 
@@ -63,6 +67,12 @@ PAGE = """<!doctype html>
     .workbench{display:grid;grid-template-columns:1.05fr .95fr;border:1px solid var(--line);background:var(--surface);min-height:410px}
     .upload-panel{padding:34px 38px 32px;border-right:1px solid var(--line)}
     .panel-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:20px;border-bottom:1px solid var(--line)}
+    .backend-choice{display:grid;gap:8px;margin-top:18px}
+    .backend-choice label{color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+    .backend-select{width:100%;border:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);padding:11px 12px;font-size:13px}
+    .backend-select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .backend-select:disabled{opacity:.6}
+    .backend-hint{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
     .section-label{color:var(--muted)}.step{color:var(--accent);font-weight:700}
     .dropzone{min-height:226px;margin-top:22px;padding:24px;border:1px dashed #c8c4ba;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:border-color .18s,background .18s}
     .dropzone.is-over{border-color:var(--accent);background:#f8eee9}
@@ -132,6 +142,14 @@ PAGE = """<!doctype html>
       <section class="workbench" aria-label="Audio stem separator">
         <div class="upload-panel">
           <div class="panel-head"><span class="section-label">Source audio</span><span class="step">01 / Import</span></div>
+          <div class="backend-choice">
+            <label for="backend">Separation model</label>
+            <select class="backend-select" id="backend">
+              <option value="custom" selected>Custom U-Net · MUSDB18-HQ</option>
+              <option value="demucs">Demucs · pretrained</option>
+            </select>
+            <p class="backend-hint">The experimental U-Net checkpoint is selected by default.</p>
+          </div>
           <div class="dropzone" id="dropzone">
             <div class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5"/></svg></div>
             <p class="drop-title">Drop songs to get started</p>
@@ -219,41 +237,53 @@ async def validate_upload(file):
     return name, data
 
 
-def queue_song(name, data):
+def validate_backend(backend):
+    if backend not in BACKENDS:
+        raise HTTPException(400, "Choose either the custom U-Net or Demucs backend")
+    return backend
+
+
+def queue_song(name, data, backend=DEFAULT_BACKEND):
     job_id = uuid.uuid4().hex[:12]
     job_dir = JOBS / job_id
     job_dir.mkdir()
     song = job_dir / name
     song.write_bytes(data)
-    backend = os.environ.get("AIC_BACKEND", "demucs")
     base = {"filename": Path(name).stem, "backend": backend}
     jobs[job_id] = {**base, "status": "queued"}
+    checkpoint = None
+    if backend == "custom":
+        checkpoint = os.environ.get("AIC_CHECKPOINT") or str(DEFAULT_CHECKPOINT)
 
     def work():
         with separation_lock:
             jobs[job_id] = {**base, "status": "working"}
             try:
                 separate(song, job_dir / "stems", backend=backend,
-                         checkpoint=os.environ.get("AIC_CHECKPOINT") or None)
+                         checkpoint=checkpoint)
                 jobs[job_id] = {**base, "status": "done", "stems": list(STEMS)}
             except Exception as exc:
                 jobs[job_id] = {**base, "status": "error", "error": str(exc)}
     threading.Thread(target=work, daemon=True).start()
-    return {"job_id": job_id, "filename": Path(name).stem}
+    return {"job_id": job_id, "filename": Path(name).stem, "backend": backend}
 
 
 @app.post("/api/separate")
-async def start(file: UploadFile = File(...)):
-    return queue_song(*await validate_upload(file))
+async def start(file: UploadFile = File(...),
+                backend: Annotated[str, Form()] = DEFAULT_BACKEND):
+    backend = validate_backend(backend)
+    return queue_song(*await validate_upload(file), backend=backend)
 
 
 @app.post("/api/separate-batch")
-async def start_batch(files: list[UploadFile] = File(...)):
+async def start_batch(files: list[UploadFile] = File(...),
+                      backend: Annotated[str, Form()] = DEFAULT_BACKEND):
+    backend = validate_backend(backend)
     if not 1 <= len(files) <= 8:
         raise HTTPException(400, "Choose between 1 and 8 songs")
     # Validate the entire batch before queueing any work.
     uploads = [await validate_upload(file) for file in files]
-    return {"jobs": [queue_song(name, data) for name, data in uploads]}
+    return {"jobs": [queue_song(name, data, backend=backend) for name, data in uploads]}
 
 
 @app.get("/api/jobs/{job_id}")

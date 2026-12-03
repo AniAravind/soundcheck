@@ -13,10 +13,31 @@ import torch
 from dataset import MUSDBDataset
 from prepare_musdb import prepare_musdb
 from separate import patch_starts, separate_custom
-from train import split_training_tracks
+from train import restore_training_state, split_training_tracks
 
 
 class RegressionTests(unittest.TestCase):
+    def test_resume_restores_model_optimizer_epoch_and_best_loss(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "resume.pt"
+            source = torch.nn.Linear(2, 1)
+            source_optimizer = torch.optim.Adam(source.parameters())
+            torch.save({
+                "model": source.state_dict(),
+                "optimizer": source_optimizer.state_dict(),
+                "epoch": 7,
+                "val": 0.15,
+            }, path)
+
+            model = torch.nn.Linear(2, 1)
+            optimizer = torch.optim.Adam(model.parameters())
+            start_epoch, best, _ = restore_training_state(model, optimizer, path, "cpu")
+
+            self.assertEqual(start_epoch, 8)
+            self.assertEqual(best, 0.15)
+            for expected, actual in zip(source.parameters(), model.parameters()):
+                torch.testing.assert_close(expected, actual)
+
     def test_regular_musdb_reports_missing_split_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
