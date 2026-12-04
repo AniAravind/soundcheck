@@ -1,5 +1,14 @@
 # AIC_Project
 
+**For educational purposes only.**
+
+## Project team
+
+- [Shivank Bhargava on LinkedIn](https://www.linkedin.com/in/shivank-bhar/)
+- [Anirudh Aravind on LinkedIn](https://www.linkedin.com/in/anirudh-aravind08/)
+- [Gabrael Ramos on LinkedIn](https://www.linkedin.com/in/gabrael-ramos/)
+- [Prabhav Dasari on LinkedIn](https://www.linkedin.com/in/prabhav-dasari/)
+
 First step: turn a song into an STFT spectrogram using Librosa.
 
 ## Setup

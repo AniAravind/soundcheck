@@ -120,7 +120,11 @@ PAGE = """<!doctype html>
     .dj-message{display:none;margin-top:14px;padding:13px 15px;border-left:2px solid var(--accent);background:#f2e8e2;color:#713e31;font-size:13px;line-height:1.55}.dj-message.visible{display:block}.dj-message a{color:inherit;font-weight:700}
     .dj-audio{display:none}
     .footnote{display:flex;justify-content:space-between;gap:18px;margin-top:20px;color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase}
-    .footer{display:flex;justify-content:space-between;gap:24px;padding:19px 0;border-top:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+    .footer{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:19px 0;border-top:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+    .footer-note{display:flex;flex-wrap:wrap;gap:4px 16px}
+    .team-links{display:flex;flex-wrap:wrap;gap:8px 18px}
+    .team-links a{color:inherit;text-decoration:none}
+    .team-links a:hover,.team-links a:focus-visible{color:var(--accent);text-decoration:underline}
     @media(max-width:760px){.page{padding:0 22px}.topbar{height:66px}.top-meta{gap:12px}.top-meta .signal{display:none}.nav-links{gap:14px}main{padding:52px 0 62px}.intro,.dj-intro{grid-template-columns:1fr;gap:19px;margin-bottom:30px}h1{font-size:clamp(52px,12vw,76px)}.intro-copy{max-width:500px}.workbench{grid-template-columns:1fr}.upload-panel{border-right:0;border-bottom:1px solid var(--line);padding:25px 24px}.output-panel{padding:25px 24px}.empty-state{min-height:210px}.footnote{flex-direction:column;gap:7px}.dj-console{padding:21px 19px}.channels{grid-template-columns:repeat(2,minmax(0,1fr))}.channel:nth-child(2){border-right:0}.channel:nth-child(-n+2){border-bottom:1px solid #3b403a}.channel{min-height:250px}.dj-hint{display:none}}
     @media(max-width:460px){.page{padding:0 16px}.brand-sub{display:none}.top-meta{font-size:9px}.upload-panel,.output-panel{padding:22px 18px}.dropzone{min-height:208px;padding:18px}.upload-footer{align-items:flex-start;flex-direction:column}.primary{width:100%}.footer{flex-direction:column;gap:8px}h1{font-size:50px}.dj-console{padding:17px 12px}.dj-console-head{align-items:flex-start;flex-direction:column}.dj-select{max-width:none;width:100%}.channel{padding:14px 9px}.channel-controls{gap:11px}.dj-transport{gap:8px}.dj-play{min-width:96px;padding:11px 10px}.dj-time{font-size:10px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
@@ -219,7 +223,18 @@ PAGE = """<!doctype html>
         <div class="footnote"><span>01 — Add your songs</span><span>02 — Arrange and trim on the timeline</span><span>03 — Balance four parts per song</span></div>
       </section>
     </main>
-    <footer class="footer"><span>Soundcheck</span><span>Made for listening closer</span></footer>
+    <footer class="footer">
+      <div class="footer-note">
+        <span>Soundcheck · Made for listening closer</span>
+        <span>For educational purposes only.</span>
+      </div>
+      <nav class="team-links" aria-label="Project team on LinkedIn">
+        <a href="https://www.linkedin.com/in/shivank-bhar/" target="_blank" rel="noopener noreferrer">Shivank Bhargava</a>
+        <a href="https://www.linkedin.com/in/anirudh-aravind08/" target="_blank" rel="noopener noreferrer">Anirudh Aravind</a>
+        <a href="https://www.linkedin.com/in/gabrael-ramos/" target="_blank" rel="noopener noreferrer">Gabrael Ramos</a>
+        <a href="https://www.linkedin.com/in/prabhav-dasari/" target="_blank" rel="noopener noreferrer">Prabhav Dasari</a>
+      </nav>
+    </footer>
   </div>
   <script src="/static/workbench.js" defer></script>
 </body>
